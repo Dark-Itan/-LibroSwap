@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibrosWab - Intercambio de Libros</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+            --radius: 8px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; }
+        body { background:#f8f9fa; color:#333; line-height:1.6; }
+        .container { width:90%; max-width:1200px; margin:0 auto; padding:0 15px; }
+
+        /* HEADER */
+        header { background:var(--primary); color:white; padding:15px 0; box-shadow:var(--shadow); position:sticky; top:0; z-index:100; }
+        .header-container { display:flex; justify-content:space-between; align-items:center; }
+        .logo { display:flex; align-items:center; gap:10px; cursor:pointer; }
+        .logo i { font-size:2rem; color:var(--secondary); }
+        .logo h1 { font-size:1.8rem; }
+        .logo span { color:var(--secondary); }
+        .nav-menu { display:flex; align-items:center; gap:25px; }
+        .nav-menu a { color:white; text-decoration:none; font-weight:500; transition:color 0.3s; cursor:pointer; }
+        .nav-menu a:hover { color:var(--secondary); }
+        .user-section { display:flex; align-items:center; gap:12px; position:relative; }
+
+        .bell-btn {
+            display:none; width:40px; height:40px; border-radius:50%;
+            background:rgba(255,255,255,0.15); border:none; color:white;
+            font-size:1.1rem; cursor:pointer; position:relative;
+            align-items:center; justify-content:center; transition:background 0.2s;
+        }
+        .bell-btn:hover { background:rgba(255,255,255,0.25); }
+        .notif-badge {
+            position:absolute; top:-4px; right:-4px;
+            background:var(--accent); color:white; border-radius:50%;
+            width:18px; height:18px; font-size:0.7rem;
+            display:none; align-items:center; justify-content:center; font-weight:700;
+        }
+
+        .login-btn {
+            background:var(--secondary); color:white; border:none;
+            padding:8px 16px; border-radius:var(--radius); cursor:pointer;
+            font-weight:500; transition:background 0.3s;
+            display:flex; align-items:center; gap:8px;
+        }
+        .login-btn:hover { background:#2980b9; }
+
+        /* DROPDOWNS */
+        .profile-dropdown, .notif-dropdown {
+            position:absolute; top:52px; right:0;
+            background:white; border-radius:12px;
+            box-shadow:0 10px 30px rgba(0,0,0,0.15);
+            z-index:300; display:none; overflow:hidden;
+        }
+        .profile-dropdown { width:200px; }
+        .profile-dropdown a {
+            display:flex; align-items:center; gap:10px;
+            padding:12px 18px; color:#333; cursor:pointer;
+            transition:background 0.2s; text-decoration:none; font-size:0.95rem;
+        }
+        .profile-dropdown a:hover { background:#f0f7ff; }
+        .profile-dropdown .logout-item { color:var(--accent); border-top:1px solid #eee; }
+
+        .notif-dropdown { width:320px; right:44px; }
+        .notif-header { padding:14px 16px; border-bottom:1px solid #eee; font-weight:600; color:var(--primary); display:flex; align-items:center; gap:8px; }
+        .notif-list { max-height:320px; overflow-y:auto; }
+        .notif-item { padding:12px 16px; border-bottom:1px solid #f5f5f5; cursor:pointer; transition:background 0.2s; }
+        .notif-item:hover { background:#f8f9fa; }
+        .notif-item.unread { background:#eaf4fd; }
+        .notif-item.unread:hover { background:#d6eaf8; }
+        .notif-title { font-weight:600; font-size:0.88rem; color:var(--primary); margin-bottom:3px; }
+        .notif-msg { font-size:0.83rem; color:#555; margin-bottom:3px; }
+        .notif-time { font-size:0.75rem; color:#999; }
+        .notif-empty { padding:24px; text-align:center; color:#aaa; font-size:0.9rem; }
+
+        /* MODALS */
+        .modal {
+            display:none; position:fixed; top:0; left:0;
+            width:100%; height:100%; background:rgba(0,0,0,0.55);
+            z-index:1000; justify-content:center; align-items:center;
+        }
+        .modal-content {
+            background:white; padding:30px; border-radius:var(--radius);
+            width:90%; max-width:460px; box-shadow:0 10px 40px rgba(0,0,0,0.2);
+            max-height:92vh; overflow-y:auto;
+        }
+        .modal-content.wide { max-width:580px; }
+        .modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; }
+        .modal-header h2 { color:var(--primary); font-size:1.3rem; }
+        .close-modal { background:none; border:none; font-size:1.6rem; cursor:pointer; color:#999; line-height:1; }
+        .close-modal:hover { color:#333; }
+        .form-group { margin-bottom:18px; }
+        .form-group label { display:block; margin-bottom:7px; font-weight:500; font-size:0.95rem; }
+        .form-group input, .form-group select, .form-group textarea {
+            width:100%; padding:11px 13px; border:1px solid #ddd;
+            border-radius:var(--radius); font-size:0.97rem; transition:border 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline:none; border-color:var(--secondary);
+        }
+        .form-group textarea { resize:vertical; min-height:85px; }
+        .modal-btn {
+            width:100%; padding:12px; background:var(--secondary); color:white;
+            border:none; border-radius:var(--radius); cursor:pointer;
+            font-weight:600; font-size:1rem; transition:background 0.3s;
+            display:flex; align-items:center; justify-content:center; gap:8px;
+        }
+        .modal-btn:hover { background:#2980b9; }
+        .modal-btn.purple { background:#6c5ce7; }
+        .modal-btn.purple:hover { background:#5a4fcf; }
+        .modal-footer { margin-top:18px; text-align:center; font-size:0.9rem; color:#777; }
+        .modal-footer a { color:var(--secondary); text-decoration:none; font-weight:500; }
+
+        /* BANNER */
+        .banner {
+            background:linear-gradient(rgba(44,62,80,0.92),rgba(44,62,80,0.92)),
+                url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');
+            background-size:cover; background-position:center;
+            color:white; padding:90px 0; text-align:center;
+        }
+        .banner h2 { font-size:2.6rem; margin-bottom:16px; }
+        .banner p { font-size:1.15rem; max-width:720px; margin:0 auto 30px; opacity:0.9; }
+        .cta-btn {
+            background:var(--accent); color:white; border:none;
+            padding:13px 32px; border-radius:30px; font-size:1.1rem;
+            cursor:pointer; font-weight:600; transition:transform 0.2s, box-shadow 0.2s;
+            box-shadow:0 4px 15px rgba(231,76,60,0.4);
+        }
+        .cta-btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(231,76,60,0.5); }
+
+        /* FILTROS */
+        .filters-section { background:white; padding:22px; border-radius:var(--radius); box-shadow:var(--shadow); margin:30px 0; }
+        .search-container { display:flex; margin-bottom:18px; }
+        .search-container input { flex:1; padding:12px 15px; border:1px solid #ddd; border-radius:var(--radius) 0 0 var(--radius); font-size:0.97rem; }
+        .search-container input:focus { outline:none; border-color:var(--secondary); }
+        .search-btn { background:var(--secondary); color:white; border:none; padding:0 22px; border-radius:0 var(--radius) var(--radius) 0; cursor:pointer; font-size:1rem; }
+        .filters-row { display:flex; flex-wrap:wrap; gap:14px; }
+        .filter-group { flex:1; min-width:180px; }
+        .filter-group label { display:block; margin-bottom:6px; font-weight:500; font-size:0.9rem; }
+        .filter-group select { width:100%; padding:10px; border:1px solid #ddd; border-radius:var(--radius); }
+
+        /* CATÁLOGO */
+        .catalog-section { margin-bottom:50px; }
+        .section-title {
+            font-size:1.7rem; color:var(--primary); margin-bottom:22px;
+            padding-bottom:10px; border-bottom:3px solid var(--secondary);
+            display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+        }
+        .btn-add-book {
+            background:var(--success); color:white; border:none;
+            padding:9px 20px; border-radius:30px; cursor:pointer;
+            font-weight:600; font-size:0.95rem; transition:background 0.2s;
+            display:flex; align-items:center; gap:7px;
+        }
+        .btn-add-book:hover { background:#27ae60; }
+        .books-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(255px,1fr)); gap:25px; }
+        .books-loading { text-align:center; padding:50px; color:#777; grid-column:1/-1; }
+
+        /* BOOK CARD */
+        .book-card { background:white; border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); transition:transform 0.25s,box-shadow 0.25s; }
+        .book-card:hover { transform:translateY(-5px); box-shadow:0 12px 24px rgba(0,0,0,0.13); }
+        .book-img { height:200px; overflow:hidden; background:#f0f0f0; }
+        .book-img img { width:100%; height:100%; object-fit:cover; }
+        .book-info { padding:18px; }
+        .book-title { font-size:1.1rem; font-weight:700; margin-bottom:6px; color:var(--primary); line-height:1.3; }
+        .book-author { color:#7f8c8d; margin-bottom:10px; font-size:0.88rem; }
+        .book-cat { display:inline-block; background:var(--light); padding:4px 10px; border-radius:20px; font-size:0.78rem; margin-bottom:10px; color:#555; }
+        .book-status { font-size:0.88rem; margin-bottom:10px; display:flex; align-items:center; gap:5px; }
+        .available { color:var(--success); }
+        .unavailable { color:var(--accent); }
+        .book-owner { font-size:0.82rem; color:#7f8c8d; margin-bottom:14px; }
+        .book-actions { display:flex; gap:8px; flex-wrap:wrap; }
+        .owner-actions { display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid #f0f0f0; }
+
+        /* BUTTONS */
+        .btn {
+            padding:8px 12px; border-radius:var(--radius); border:none;
+            cursor:pointer; font-weight:500; font-size:0.84rem;
+            display:flex; align-items:center; justify-content:center;
+            gap:5px; flex:1; transition:all 0.2s;
+        }
+        .btn-primary { background:var(--secondary); color:white; }
+        .btn-primary:hover { background:#2980b9; }
+        .btn-secondary { background:var(--light); color:#333; }
+        .btn-secondary:hover { background:#d5dbdb; }
+        .btn-warning { background:var(--warning); color:white; }
+        .btn-warning:hover { background:#e67e22; }
+        .btn-danger { background:var(--accent); color:white; }
+        .btn-danger:hover { background:#c0392b; }
+        .btn-disabled { background:#bdc3c7; color:#7f8c8d; cursor:not-allowed; }
+
+        /* DETAIL MODAL */
+        .detail-img { width:100%; max-height:240px; object-fit:cover; border-radius:var(--radius); margin-bottom:18px; }
+        .detail-row { display:flex; gap:10px; margin-bottom:10px; font-size:0.95rem; }
+        .detail-label { font-weight:600; color:var(--primary); min-width:90px; }
+        .detail-desc { margin-top:14px; padding-top:14px; border-top:1px solid #eee; color:#555; font-size:0.93rem; line-height:1.6; }
+
+        /* CHAT */
+        .chat-toggle {
+            position:fixed; bottom:24px; right:24px;
+            width:58px; height:58px; background:var(--secondary); color:white;
+            border-radius:50%; display:none; align-items:center; justify-content:center;
+            cursor:pointer; box-shadow:0 4px 18px rgba(52,152,219,0.5); z-index:998; font-size:1.4rem;
+        }
+        .chat-container {
+            display:none; position:fixed; bottom:24px; right:24px;
+            width:350px; height:500px; background:white;
+            border-radius:var(--radius); box-shadow:0 8px 30px rgba(0,0,0,0.2);
+            z-index:999; flex-direction:column;
+        }
+        .chat-header { background:var(--primary); color:white; padding:14px 16px; border-radius:var(--radius) var(--radius) 0 0; display:flex; justify-content:space-between; align-items:center; }
+        .chat-header h3 { font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:260px; }
+        .close-chat { background:none; border:none; color:white; font-size:1.4rem; cursor:pointer; }
+        .chat-messages { flex:1; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+        .message { max-width:82%; padding:9px 14px; border-radius:18px; font-size:0.88rem; }
+        .message-sent { align-self:flex-end; background:var(--secondary); color:white; border-bottom-right-radius:4px; }
+        .message-received { align-self:flex-start; background:var(--light); color:#333; border-bottom-left-radius:4px; }
+        .msg-sender { font-size:0.73rem; font-weight:600; opacity:0.75; margin-bottom:3px; }
+        .msg-time { font-size:0.71rem; opacity:0.65; margin-top:4px; }
+        .chat-input { display:flex; padding:12px; border-top:1px solid #eee; gap:0; }
+        .chat-input input { flex:1; padding:10px 13px; border:1px solid #ddd; border-radius:var(--radius) 0 0 var(--radius); font-size:0.95rem; }
+        .chat-input input:focus { outline:none; border-color:var(--secondary); }
+        .chat-input button { background:var(--secondary); color:white; border:none; padding:0 18px; border-radius:0 var(--radius) var(--radius) 0; cursor:pointer; }
+
+        /* FOOTER */
+        footer { background:var(--primary); color:white; padding:40px 0 20px; margin-top:60px; }
+        .footer-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:30px; }
+        .footer-col h3 { margin-bottom:14px; color:white; }
+        .footer-col p, .footer-col li { color:#bdc3c7; font-size:0.9rem; margin-bottom:7px; }
+        .footer-col ul { list-style:none; }
+        .footer-col ul li a { color:#bdc3c7; text-decoration:none; }
+        .footer-col ul li a:hover { color:white; }
+        .copyright { text-align:center; margin-top:28px; padding-top:20px; border-top:1px solid #34495e; color:#95a5a6; font-size:0.88rem; }
+
+        /* TOAST */
+        @keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+        @media (max-width:768px) {
+            .header-container { flex-direction:column; gap:12px; }
+            .banner h2 { font-size:1.8rem; }
+            .chat-container { width:calc(100% - 30px); height:420px; right:15px; bottom:15px; }
+            .notif-dropdown { right:0; width:290px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========== HEADER ========== -->
+<header>
+    <div class="container header-container">
+        <div class="logo" onclick="scrollToSection('home')">
+            <i class="fas fa-book-open"></i>
+            <h1>Libros<span>Wab</span></h1>
+        </div>
+        <nav class="nav-menu">
+            <a href="#home" onclick="scrollToSection('home');return false;">Inicio</a>
+            <a href="#catalog" onclick="scrollToSection('catalog');return false;">Catálogo</a>
+        </nav>
+        <div class="user-section" id="userSection">
+            <!-- Bell de notificaciones (visible tras login) -->
+            <button class="bell-btn" id="bellBtn" title="Notificaciones">
+                <i class="fas fa-bell"></i>
+                <span class="notif-badge" id="notifBadge"></span>
+            </button>
+            <!-- Botón login / nombre usuario -->
+            <button class="login-btn" id="loginBtn">
+                <i class="fas fa-sign-in-alt" id="loginIcon"></i>
+                <span id="loginText">Iniciar Sesión</span>
+            </button>
+            <!-- Dropdown notificaciones -->
+            <div class="notif-dropdown" id="notifDropdown">
+                <div class="notif-header"><i class="fas fa-bell"></i> Notificaciones</div>
+                <div class="notif-list" id="notifList"><div class="notif-empty">Sin notificaciones</div></div>
+            </div>
+            <!-- Dropdown perfil -->
+            <div class="profile-dropdown" id="profileDropdown">
+                <a id="profileOption"><i class="fas fa-id-card"></i> Mi Perfil</a>
+                <a id="logoutOption" class="logout-item"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ========== MODAL AUTH ========== -->
+<div class="modal" id="authModal">
+    <div class="modal-content" id="authModalContent"></div>
+</div>
+
+<!-- ========== MODAL SUBIR LIBRO ========== -->
+<div class="modal" id="uploadModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-upload"></i> Subir nuevo libro</h2>
+            <button class="close-modal" id="closeUploadModal">&times;</button>
+        </div>
+        <form id="uploadForm">
+            <div class="form-group">
+                <label>Título *</label>
+                <input type="text" id="upTitle" required placeholder="Ej: Cien años de soledad">
+            </div>
+            <div class="form-group">
+                <label>Autor *</label>
+                <input type="text" id="upAuthor" required placeholder="Nombre del autor">
+            </div>
+            <div class="form-group">
+                <label>Categoría *</label>
+                <select id="upCategory" required>
+                    <option value="">Selecciona una categoría</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Descripción</label>
+                <textarea id="upDesc" placeholder="Breve descripción del libro..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Imagen del libro *</label>
+                <input type="file" id="upImageFile" accept="image/jpeg,image/png,image/webp,image/jpg"
+                    style="width:100%;padding:10px;border:1px solid #ddd;border-radius:var(--radius);background:#fafafa;cursor:pointer;">
+                <div id="upImagePreview" style="display:none;margin-top:10px;">
+                    <img id="upPreviewImg" style="max-width:100%;max-height:140px;border-radius:6px;display:block;">
+                    <p style="margin-top:6px;font-size:0.82rem;color:var(--success);"><i class="fas fa-check-circle"></i> Imagen lista para subir</p>
+                </div>
+            </div>
+            <button type="submit" class="modal-btn" style="margin-top:5px;">
+                <i class="fas fa-paper-plane"></i> Publicar libro
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL EDITAR LIBRO ========== -->
+<div class="modal" id="editModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-edit"></i> Editar libro</h2>
+            <button class="close-modal" id="closeEditModal">&times;</button>
+        </div>
+        <form id="editForm">
+            <input type="hidden" id="editId">
+            <div class="form-group">
+                <label>Título *</label>
+                <input type="text" id="editTitle" required>
+            </div>
+            <div class="form-group">
+                <label>Autor *</label>
+                <input type="text" id="editAuthor" required>
+            </div>
+            <div class="form-group">
+                <label>Categoría</label>
+                <select id="editCategory"><option value="">Sin categoría</option></select>
+            </div>
+            <div class="form-group">
+                <label>Descripción</label>
+                <textarea id="editDesc"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Estado</label>
+                <select id="editStatus">
+                    <option value="disponible">Disponible</option>
+                    <option value="intercambiado">Intercambiado</option>
+                </select>
+            </div>
+            <button type="submit" class="modal-btn"><i class="fas fa-save"></i> Guardar cambios</button>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL DETALLE LIBRO ========== -->
+<div class="modal" id="detailModal">
+    <div class="modal-content wide">
+        <div class="modal-header">
+            <h2 id="detailModalTitle">Detalle del libro</h2>
+            <button class="close-modal" id="closeDetailModal">&times;</button>
+        </div>
+        <div id="detailModalBody"></div>
+    </div>
+</div>
+
+<!-- ========== BANNER ========== -->
+<section class="banner" id="home">
+    <div class="container">
+        <h2>Intercambia libros, fomenta la lectura</h2>
+        <p>En LibrosWab puedes intercambiar libros que ya no necesitas por otros que te interesen. ¡Únete a nuestra comunidad de lectores!</p>
+        <button class="cta-btn" id="exploreBtn"><i class="fas fa-search"></i> Explorar Catálogo</button>
+    </div>
+</section>
+
+<!-- ========== FILTROS ========== -->
+<div class="container">
+    <div class="filters-section">
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Buscar por título o autor...">
+            <button class="search-btn" id="searchBtn"><i class="fas fa-search"></i></button>
+        </div>
+        <div class="filters-row">
+            <div class="filter-group">
+                <label>Categoría</label>
+                <select id="catFilter"><option value="all">Todas</option></select>
+            </div>
+            <div class="filter-group">
+                <label>Disponibilidad</label>
+                <select id="statusFilter">
+                    <option value="all">Todas</option>
+                    <option value="available">Disponibles</option>
+                    <option value="unavailable">No disponibles</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Ordenar por</label>
+                <select id="sortFilter">
+                    <option value="newest">Más recientes</option>
+                    <option value="oldest">Más antiguos</option>
+                    <option value="title">Título A-Z</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== CATÁLOGO ========== -->
+<section class="catalog-section" id="catalog">
+    <div class="container">
+        <div class="section-title">
+            <span><i class="fas fa-books"></i> Catálogo de Libros</span>
+            <button class="btn-add-book" id="addBookBtn"><i class="fas fa-plus"></i> Subir mi libro</button>
+        </div>
+        <div class="books-grid" id="booksGrid">
+            <div class="books-loading"><i class="fas fa-spinner fa-spin" style="font-size:2rem;"></i><p style="margin-top:12px;">Cargando libros...</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- ========== CHAT ========== -->
+<div class="chat-toggle" id="chatToggle"><i class="fas fa-comments"></i></div>
+<div class="chat-container" id="chatContainer">
+    <div class="chat-header">
+        <h3 id="chatTitle">Chat</h3>
+        <button class="close-chat" id="closeChat">&times;</button>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input">
+        <input type="text" id="chatInput" placeholder="Escribe un mensaje... (Enter para enviar)">
+        <button id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<!-- ========== FOOTER ========== -->
+<footer>
+    <div class="container footer-grid">
+        <div class="footer-col">
+            <h3><i class="fas fa-book-open"></i> LibrosWab</h3>
+            <p>Intercambio de libros sin costo. Comparte lo que lees y descubre nuevas historias.</p>
+        </div>
+        <div class="footer-col">
+            <h3>Navegación</h3>
+            <ul>
+                <li><a href="#home" onclick="scrollToSection('home');return false;">Inicio</a></li>
+                <li><a href="#catalog" onclick="scrollToSection('catalog');return false;">Catálogo</a></li>
+            </ul>
+        </div>
+        <div class="footer-col">
+            <h3>Contacto</h3>
+            <ul>
+                <li><i class="fas fa-envelope"></i> info@libroswab.com</li>
+                <li><i class="fas fa-phone"></i> +52 967 342 9086</li>
+            </ul>
+        </div>
+    </div>
+    <div class="copyright"><p>&copy; 2025 LibrosWab &mdash; Todos los derechos reservados</p></div>
+</footer>
+
+<script>
+// ==================== CONFIG ====================
+const API_URL = '/api';
+let authToken   = localStorage.getItem('token');
+let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+let allBooks       = [];
+let categoriasList = [];
+let allNotifs      = [];
+let chatBookId     = null;
+let chatInterval   = null;
+
+// ==================== UTILS ====================
+function esc(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, m =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function toast(msg, type = 'success') {
+    const colors = { success:'#2ecc71', error:'#e74c3c', info:'#3498db', warning:'#f39c12' };
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed;bottom:85px;right:22px;background:${colors[type]||colors.success};
+        color:white;padding:12px 18px;border-radius:8px;z-index:20000;max-width:300px;
+        box-shadow:0 4px 14px rgba(0,0,0,0.25);animation:toastIn 0.3s;font-size:0.92rem;line-height:1.4;`;
+    el.innerText = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+}
+
+function scrollToSection(id) {
+    document.getElementById(id)?.scrollIntoView({ behavior:'smooth' });
+}
+
+function closeAllDropdowns() {
+    document.getElementById('profileDropdown').style.display = 'none';
+    document.getElementById('notifDropdown').style.display   = 'none';
+}
+
+// ==================== CATEGORÍAS ====================
+async function loadCategorias() {
+    try {
+        const res = await fetch(`${API_URL}/categorias`);
+        categoriasList = await res.json();
+
+        // Filtro del catálogo
+        const cf = document.getElementById('catFilter');
+        cf.innerHTML = '<option value="all">Todas</option>';
+        categoriasList.forEach(c => cf.innerHTML += `<option value="${esc(c.nombre)}">${esc(c.nombre)}</option>`);
+
+        // Select subir libro
+        const us = document.getElementById('upCategory');
+        us.innerHTML = '<option value="">Selecciona una categoría</option>';
+        categoriasList.forEach(c => us.innerHTML += `<option value="${c.id}">${esc(c.nombre)}</option>`);
+
+        // Select editar libro
+        const es = document.getElementById('editCategory');
+        es.innerHTML = '<option value="">Sin categoría</option>';
+        categoriasList.forEach(c => es.innerHTML += `<option value="${c.id}">${esc(c.nombre)}</option>`);
+    } catch(e) { console.error('loadCategorias:', e); }
+}
+
+// ==================== LIBROS ====================
+async function loadBooks() {
+    try {
+        const res = await fetch(`${API_URL}/libros`);
+        allBooks = await res.json();
+        renderBooks();
+    } catch(e) {
+        document.getElementById('booksGrid').innerHTML =
+            '<div class="books-loading" style="color:var(--accent);"><i class="fas fa-exclamation-circle" style="font-size:2rem;"></i><p style="margin-top:12px;">Error al conectar con el servidor</p></div>';
+    }
+}
+
+function renderBooks() {
+    let list = [...allBooks];
+    const q    = document.getElementById('searchInput').value.toLowerCase().trim();
+    const cat  = document.getElementById('catFilter').value;
+    const stat = document.getElementById('statusFilter').value;
+    const sort = document.getElementById('sortFilter').value;
+
+    if (q)          list = list.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
+    if (cat !== 'all')  list = list.filter(b => b.category === cat);
+    if (stat !== 'all') list = list.filter(b => b.status === stat);
+    if (sort === 'newest') list.sort((a,b) => b.id - a.id);
+    if (sort === 'oldest') list.sort((a,b) => a.id - b.id);
+    if (sort === 'title')  list.sort((a,b) => a.title.localeCompare(b.title));
+
+    const grid = document.getElementById('booksGrid');
+    if (list.length === 0) {
+        grid.innerHTML = `<div class="books-loading" style="color:#aaa;">
+            <i class="fas fa-book-open" style="font-size:2.5rem;opacity:0.4;"></i>
+            <p style="margin-top:12px;">No se encontraron libros</p></div>`;
+        return;
+    }
+
+    grid.innerHTML = '';
+    list.forEach(book => {
+        const isOwner  = currentUser && book.ownerId === currentUser.id;
+        const avail    = book.status === 'available';
+        const statusTxt = avail ? 'Disponible' : 'No disponible';
+        const statusCls = avail ? 'available' : 'unavailable';
+
+        let actionBtn = '';
+        if (isOwner) {
+            actionBtn = `<span class="btn btn-disabled" style="cursor:default;">Tu libro</span>`;
+        } else if (avail && currentUser) {
+            actionBtn = `<button class="btn btn-primary" onclick="requestExchange(${book.id},'${esc(book.title).replace(/'/g,"\\'")}')">
+                <i class="fas fa-exchange-alt"></i> Solicitar</button>`;
+        } else if (!currentUser) {
+            actionBtn = `<button class="btn btn-primary" onclick="showAuth('login')">
+                <i class="fas fa-sign-in-alt"></i> Inicia sesión</button>`;
+        } else {
+            actionBtn = `<button class="btn btn-disabled" disabled>No disponible</button>`;
+        }
+
+        const ownerBtns = isOwner ? `
+            <div class="owner-actions">
+                <button class="btn btn-warning" onclick="openEditModal(${book.id})"><i class="fas fa-edit"></i> Editar</button>
+                <button class="btn btn-danger"  onclick="confirmDelete(${book.id},'${esc(book.title).replace(/'/g,"\\'")}')"><i class="fas fa-trash"></i> Eliminar</button>
+            </div>` : '';
+
+        const card = document.createElement('div');
+        card.className = 'book-card';
+        card.innerHTML = `
+            <div class="book-img">
+                <img src="${esc(book.image)}" alt="${esc(book.title)}" loading="lazy"
+                    onerror="this.src='https://via.placeholder.com/400x500?text=Sin+Imagen'">
+            </div>
+            <div class="book-info">
+                <h3 class="book-title">${esc(book.title)}</h3>
+                <p class="book-author"><i class="fas fa-feather-alt"></i> ${esc(book.author)}</p>
+                <span class="book-cat"><i class="fas fa-tag"></i> ${esc(book.category)}</span>
+                <p class="book-status ${statusCls}"><i class="fas fa-circle" style="font-size:0.6rem;"></i> ${statusTxt}</p>
+                <p class="book-owner"><i class="fas fa-user"></i> ${esc(book.owner)}</p>
+                <div class="book-actions">
+                    ${actionBtn}
+                    <button class="btn btn-secondary" onclick="openDetailModal(${book.id})"><i class="fas fa-info-circle"></i> Detalles</button>
+                </div>
+                ${ownerBtns}
+            </div>`;
+        grid.appendChild(card);
+    });
+}
+
+// ==================== DETALLE ====================
+window.openDetailModal = function(bookId) {
+    const b = allBooks.find(b => b.id === bookId);
+    if (!b) return;
+    const avail = b.status === 'available';
+    const isOwner = currentUser && b.ownerId === currentUser.id;
+    document.getElementById('detailModalTitle').textContent = b.title;
+    document.getElementById('detailModalBody').innerHTML = `
+        <img src="${esc(b.image)}" class="detail-img" alt="${esc(b.title)}"
+            onerror="this.src='https://via.placeholder.com/400x500?text=Sin+Imagen'">
+        <div class="detail-row"><span class="detail-label">Autor:</span><span>${esc(b.author)}</span></div>
+        <div class="detail-row"><span class="detail-label">Categoría:</span><span>${esc(b.category)}</span></div>
+        <div class="detail-row"><span class="detail-label">Estado:</span>
+            <span style="color:${avail?'var(--success)':'var(--accent)'};">
+                <i class="fas fa-circle" style="font-size:0.6rem;"></i> ${avail?'Disponible':'No disponible'}
+            </span></div>
+        <div class="detail-row"><span class="detail-label">Dueño:</span><span>${esc(b.owner)}</span></div>
+        ${b.description ? `<div class="detail-desc"><strong>Descripción:</strong><p style="margin-top:6px;">${esc(b.description)}</p></div>` : ''}
+        ${avail && currentUser && !isOwner ? `
+            <button class="modal-btn" style="margin-top:20px;"
+                onclick="requestExchange(${b.id},'${esc(b.title).replace(/'/g,"\\'")}');document.getElementById('detailModal').style.display='none';">
+                <i class="fas fa-exchange-alt"></i> Solicitar Intercambio
+            </button>` : ''}`;
+    document.getElementById('detailModal').style.display = 'flex';
+};
+
+// ==================== INTERCAMBIO ====================
+window.requestExchange = async function(bookId, bookTitle) {
+    if (!currentUser) { showAuth('login'); return; }
+    try {
+        const res  = await fetch(`${API_URL}/intercambios`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json','Authorization':`Bearer ${authToken}`},
+            body:JSON.stringify({ id_libro: bookId })
+        });
+        const data = await res.json();
+        if (data.success) {
+            toast('¡Solicitud enviada! Ahora puedes chatear con el dueño.');
+            openChat(bookId, bookTitle);
+        } else {
+            toast(data.error || 'Error al solicitar intercambio', 'error');
+        }
+    } catch(e) { toast('Error de conexión', 'error'); }
+};
+
+// ==================== EDITAR LIBRO ====================
+window.openEditModal = function(bookId) {
+    const b = allBooks.find(b => b.id === bookId);
+    if (!b) return;
+    document.getElementById('editId').value      = b.id;
+    document.getElementById('editTitle').value   = b.title;
+    document.getElementById('editAuthor').value  = b.author;
+    document.getElementById('editDesc').value    = b.description || '';
+    document.getElementById('editStatus').value  = b.status === 'available' ? 'disponible' : 'intercambiado';
+    const cat = categoriasList.find(c => c.nombre === b.category);
+    document.getElementById('editCategory').value = cat ? cat.id : '';
+    document.getElementById('editModal').style.display = 'flex';
+};
+
+document.getElementById('editForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editId').value;
+    try {
+        const res  = await fetch(`${API_URL}/libros/${id}`, {
+            method:'PUT',
+            headers:{'Content-Type':'application/json','Authorization':`Bearer ${authToken}`},
+            body: JSON.stringify({
+                titulo:       document.getElementById('editTitle').value,
+                autor:        document.getElementById('editAuthor').value,
+                descripcion:  document.getElementById('editDesc').value,
+                id_categoria: document.getElementById('editCategory').value || null,
+                estado:       document.getElementById('editStatus').value
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            toast('Libro actualizado correctamente');
+            document.getElementById('editModal').style.display = 'none';
+            await loadBooks();
+        } else {
+            toast(data.error || 'Error al actualizar', 'error');
+        }
+    } catch(e) { toast('Error de conexión', 'error'); }
+});
+
+// ==================== ELIMINAR LIBRO ====================
+window.confirmDelete = async function(bookId, bookTitle) {
+    if (!confirm(`¿Eliminar "${bookTitle}"? Esta acción no se puede deshacer.`)) return;
+    try {
+        const res  = await fetch(`${API_URL}/libros/${bookId}`, {
+            method:'DELETE',
+            headers:{'Authorization':`Bearer ${authToken}`}
+        });
+        const data = await res.json();
+        if (data.success) {
+            toast('Libro eliminado correctamente');
+            await loadBooks();
+        } else {
+            toast(data.error || 'Error al eliminar', 'error');
+        }
+    } catch(e) { toast('Error de conexión', 'error'); }
+};
+
+// ==================== SUBIR LIBRO ====================
+document.getElementById('addBookBtn').onclick = () => {
+    if (!currentUser) { toast('Inicia sesión para subir libros', 'error'); return; }
+    document.getElementById('upImagePreview').style.display = 'none';
+    document.getElementById('uploadForm').reset();
+    document.getElementById('uploadModal').style.display = 'flex';
+};
+
+document.getElementById('upImageFile').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        document.getElementById('upPreviewImg').src = ev.target.result;
+        document.getElementById('upImagePreview').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+};
+
+document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const imageFile = document.getElementById('upImageFile').files[0];
+    if (!imageFile)                                    { toast('Selecciona una imagen', 'error'); return; }
+    if (!document.getElementById('upCategory').value) { toast('Selecciona una categoría', 'error'); return; }
+
+    const fd = new FormData();
+    fd.append('titulo',       document.getElementById('upTitle').value);
+    fd.append('autor',        document.getElementById('upAuthor').value);
+    fd.append('id_categoria', document.getElementById('upCategory').value);
+    fd.append('descripcion',  document.getElementById('upDesc').value);
+    fd.append('imagen',       imageFile);
+
+    const submitBtn = e.target.querySelector('[type=submit]');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Subiendo...';
+
+    try {
+        const res  = await fetch(`${API_URL}/libros`, {
+            method:'POST',
+            headers:{'Authorization':`Bearer ${authToken}`},
+            body: fd
+        });
+        const data = await res.json();
+        if (data.success) {
+            toast('¡Libro publicado exitosamente!');
+            document.getElementById('uploadModal').style.display = 'none';
+            document.getElementById('uploadForm').reset();
+            document.getElementById('upImagePreview').style.display = 'none';
+            await loadBooks();
+        } else {
+            toast(data.error || 'Error al publicar', 'error');
+        }
+    } catch(err) {
+        toast('Error de conexión', 'error');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Publicar libro';
+    }
+});
+
+// ==================== AUTH ====================
+async function handleLogin(email, password) {
+    try {
+        const res  = await fetch(`${API_URL}/login`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+            authToken   = data.token;
+            currentUser = data.user;
+            localStorage.setItem('token', authToken);
+            localStorage.setItem('user', JSON.stringify(currentUser));
+            document.getElementById('authModal').style.display = 'none';
+            setLoggedInUI();
+            toast(`¡Bienvenido, ${currentUser.username}!`);
+            await loadBooks();
+            await loadNotifs();
+        } else {
+            toast(data.error || 'Credenciales inválidas', 'error');
+        }
+    } catch(e) { toast('Error de conexión', 'error'); }
+}
+
+async function handleRegister(username, email, password) {
+    try {
+        const res  = await fetch(`${API_URL}/register`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({ username, email, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+            authToken   = data.token;
+            currentUser = data.user;
+            localStorage.setItem('token', authToken);
+            localStorage.setItem('user', JSON.stringify(currentUser));
+            document.getElementById('authModal').style.display = 'none';
+            setLoggedInUI();
+            toast(`¡Cuenta creada! Bienvenido, ${currentUser.username}!`);
+            await loadBooks();
+        } else {
+            toast(data.error || 'Error en el registro', 'error');
+        }
+    } catch(e) { toast('Error de conexión', 'error'); }
+}
+
+function handleLogout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    location.reload();
+}
+
+function setLoggedInUI() {
+    document.getElementById('loginIcon').className = 'fas fa-user-circle';
+    document.getElementById('loginText').textContent = currentUser.username.split(' ')[0];
+    document.getElementById('bellBtn').style.display = 'flex';
+    document.getElementById('chatToggle').style.display = 'flex';
+
+    document.getElementById('loginBtn').onclick = (e) => {
+        e.stopPropagation();
+        const pd = document.getElementById('profileDropdown');
+        pd.style.display = pd.style.display === 'block' ? 'none' : 'block';
+        document.getElementById('notifDropdown').style.display = 'none';
+    };
+
+    document.getElementById('profileOption').onclick = () => {
+        closeAllDropdowns();
+        toast(`👤 ${currentUser.username}  |  📧 ${currentUser.email}`, 'info');
+    };
+    document.getElementById('logoutOption').onclick = handleLogout;
+
+    document.getElementById('bellBtn').onclick = (e) => {
+        e.stopPropagation();
+        const nd = document.getElementById('notifDropdown');
+        nd.style.display = nd.style.display === 'block' ? 'none' : 'block';
+        document.getElementById('profileDropdown').style.display = 'none';
+        if (nd.style.display === 'block') markAllNotifsRead();
+    };
+}
+
+function showAuth(mode) {
+    const content = document.getElementById('authModalContent');
+    if (mode === 'login') {
+        content.innerHTML = `
+            <div class="modal-header">
+                <h2><i class="fas fa-sign-in-alt"></i> Iniciar Sesión</h2>
+                <button class="close-modal" onclick="document.getElementById('authModal').style.display='none'">&times;</button>
+            </div>
+            <form id="loginForm">
+                <div class="form-group"><label>Email</label>
+                    <input type="email" id="lEmail" required placeholder="tu@email.com"></div>
+                <div class="form-group"><label>Contraseña</label>
+                    <input type="password" id="lPass" required placeholder="••••••••"></div>
+                <button type="submit" class="modal-btn"><i class="fas fa-sign-in-alt"></i> Ingresar</button>
+            </form>
+            <div class="modal-footer">¿Sin cuenta? <a href="#" id="toRegister">Regístrate aquí</a></div>`;
+        document.getElementById('loginForm').onsubmit = (e) => {
+            e.preventDefault();
+            handleLogin(document.getElementById('lEmail').value, document.getElementById('lPass').value);
+        };
+        document.getElementById('toRegister').onclick = (e) => { e.preventDefault(); showAuth('register'); };
+    } else {
+        content.innerHTML = `
+            <div class="modal-header">
+                <h2><i class="fas fa-user-plus"></i> Crear Cuenta</h2>
+                <button class="close-modal" onclick="document.getElementById('authModal').style.display='none'">&times;</button>
+            </div>
+            <form id="registerForm">
+                <div class="form-group"><label>Nombre de usuario</label>
+                    <input type="text" id="rName" required placeholder="Tu nombre"></div>
+                <div class="form-group"><label>Email</label>
+                    <input type="email" id="rEmail" required placeholder="tu@email.com"></div>
+                <div class="form-group"><label>Contraseña</label>
+                    <input type="password" id="rPass" required minlength="6" placeholder="Mínimo 6 caracteres"></div>
+                <button type="submit" class="modal-btn"><i class="fas fa-user-plus"></i> Crear Cuenta</button>
+            </form>
+            <div class="modal-footer">¿Ya tienes cuenta? <a href="#" id="toLogin">Inicia sesión</a></div>`;
+        document.getElementById('registerForm').onsubmit = (e) => {
+            e.preventDefault();
+            handleRegister(document.getElementById('rName').value, document.getElementById('rEmail').value, document.getElementById('rPass').value);
+        };
+        document.getElementById('toLogin').onclick = (e) => { e.preventDefault(); showAuth('login'); };
+    }
+    document.getElementById('authModal').style.display = 'flex';
+}
+
+// ==================== NOTIFICACIONES ====================
+async function loadNotifs() {
+    if (!currentUser) return;
+    try {
+        const res  = await fetch(`${API_URL}/notificaciones`, { headers:{'Authorization':`Bearer ${authToken}`} });
+        allNotifs  = await res.json();
+        renderNotifs();
+    } catch(e) {}
+}
+
+function renderNotifs() {
+    const unread = allNotifs.filter(n => !n.leido).length;
+    const badge  = document.getElementById('notifBadge');
+    badge.textContent    = unread;
+    badge.style.display  = unread > 0 ? 'flex' : 'none';
+
+    const list = document.getElementById('notifList');
+    if (allNotifs.length === 0) {
+        list.innerHTML = '<div class="notif-empty"><i class="fas fa-bell-slash" style="display:block;font-size:1.5rem;margin-bottom:8px;opacity:0.4;"></i>Sin notificaciones</div>';
+        return;
+    }
+    list.innerHTML = allNotifs.map(n => `
+        <div class="notif-item ${!n.leido?'unread':''}" onclick="markNotif(${n.id})">
+            <div class="notif-title">${esc(n.titulo)}</div>
+            <div class="notif-msg">${esc(n.mensaje)}</div>
+            <div class="notif-time">${new Date(n.fecha_creacion).toLocaleDateString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+        </div>`).join('');
+}
+
+window.markNotif = async function(id) {
+    try {
+        await fetch(`${API_URL}/notificaciones/${id}/leer`, {
+            method:'PUT', headers:{'Authorization':`Bearer ${authToken}`}
+        });
+        const n = allNotifs.find(n => n.id === id);
+        if (n) { n.leido = true; renderNotifs(); }
+    } catch(e) {}
+};
+
+async function markAllNotifsRead() {
+    const unread = allNotifs.filter(n => !n.leido);
+    for (const n of unread) {
+        try {
+            await fetch(`${API_URL}/notificaciones/${n.id}/leer`, {
+                method:'PUT', headers:{'Authorization':`Bearer ${authToken}`}
+            });
+            n.leido = true;
+        } catch(e) {}
+    }
+    renderNotifs();
+}
+
+// ==================== CHAT ====================
+function openChat(bookId, bookTitle) {
+    if (!currentUser) { showAuth('login'); return; }
+    chatBookId = bookId;
+    const title = bookTitle || allBooks.find(b => b.id === bookId)?.title || 'Libro';
+    document.getElementById('chatTitle').textContent = title;
+    document.getElementById('chatContainer').style.display = 'flex';
+    document.getElementById('chatToggle').style.display = 'none';
+    loadMessages();
+    if (chatInterval) clearInterval(chatInterval);
+    chatInterval = setInterval(loadMessages, 4000);
+}
+
+async function loadMessages() {
+    if (!chatBookId) return;
+    try {
+        const res  = await fetch(`${API_URL}/mensajes/${chatBookId}`, { headers:{'Authorization':`Bearer ${authToken}`} });
+        const msgs = await res.json();
+        const box  = document.getElementById('chatMessages');
+        const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+        if (msgs.length === 0) {
+            box.innerHTML = '<div style="text-align:center;color:#aaa;padding:20px;font-size:0.88rem;">Sé el primero en escribir...</div>';
+        } else {
+            box.innerHTML = msgs.map(m => {
+                const mine = m.id_emisor === currentUser?.id;
+                return `<div class="message ${mine?'message-sent':'message-received'}">
+                    ${!mine ? `<div class="msg-sender">${esc(m.emisor_nombre)}</div>` : ''}
+                    <div>${esc(m.contenido)}</div>
+                    <div class="msg-time">${new Date(m.fecha_envio).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</div>
+                </div>`;
+            }).join('');
+        }
+        if (atBottom) box.scrollTop = box.scrollHeight;
+    } catch(e) {}
+}
+
+async function sendMsg() {
+    const input = document.getElementById('chatInput');
+    const msg   = input.value.trim();
+    if (!msg || !chatBookId) return;
+    input.value = '';
+    try {
+        const res = await fetch(`${API_URL}/mensajes`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json','Authorization':`Bearer ${authToken}`},
+            body:JSON.stringify({ id_libro: chatBookId, contenido: msg })
+        });
+        if (res.ok) loadMessages();
+        else { input.value = msg; toast('Error al enviar', 'error'); }
+    } catch(e) { input.value = msg; toast('Error de conexión', 'error'); }
+}
+
+document.getElementById('sendBtn').onclick = sendMsg;
+document.getElementById('chatInput').addEventListener('keypress', e => { if (e.key === 'Enter') sendMsg(); });
+
+document.getElementById('closeChat').onclick = () => {
+    document.getElementById('chatContainer').style.display = 'none';
+    if (currentUser) document.getElementById('chatToggle').style.display = 'flex';
+    if (chatInterval) clearInterval(chatInterval);
+    chatBookId = null;
+};
+
+document.getElementById('chatToggle').onclick = () => {
+    if (!currentUser) { toast('Inicia sesión para chatear', 'error'); return; }
+    if (chatBookId) {
+        document.getElementById('chatContainer').style.display = 'flex';
+        document.getElementById('chatToggle').style.display = 'none';
+        loadMessages();
+    } else {
+        toast('Solicita un intercambio primero para iniciar un chat', 'info');
+    }
+};
+
+// ==================== CERRAR MODALES ====================
+document.getElementById('closeUploadModal').onclick = () => document.getElementById('uploadModal').style.display = 'none';
+document.getElementById('closeEditModal').onclick   = () => document.getElementById('editModal').style.display   = 'none';
+document.getElementById('closeDetailModal').onclick = () => document.getElementById('detailModal').style.display = 'none';
+
+// Cerrar modales al click fuera
+['authModal','uploadModal','editModal','detailModal'].forEach(id => {
+    document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target === document.getElementById(id)) document.getElementById(id).style.display = 'none';
+    });
+});
+
+// Cerrar dropdowns al click fuera
+document.addEventListener('click', () => closeAllDropdowns());
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadCategorias();
+    await loadBooks();
+
+    if (currentUser) {
+        setLoggedInUI();
+        await loadNotifs();
+        setInterval(loadNotifs, 30000);
+    }
+
+    // Botón principal login (cuando no está logueado)
+    if (!currentUser) {
+        document.getElementById('loginBtn').onclick = () => showAuth('login');
+    }
+
+    // Filtros
+    document.getElementById('searchBtn').onclick   = renderBooks;
+    document.getElementById('searchInput').addEventListener('keyup', e => { if (e.key === 'Enter') renderBooks(); });
+    document.getElementById('catFilter').onchange    = renderBooks;
+    document.getElementById('statusFilter').onchange = renderBooks;
+    document.getElementById('sortFilter').onchange   = renderBooks;
+
+    // Navegación
+    document.getElementById('exploreBtn').onclick = () => scrollToSection('catalog');
+});
+</script>
+</body>
+</html>
